@@ -211,12 +211,13 @@ MicroCore::find_output_in_tx(const transaction& tx,
     auto it = std::find_if(tx.vout.begin(), tx.vout.end(),
                            [&](const tx_out& o)
                            {
-                               const txout_to_key& tx_in_to_key
-                                       = boost::get<txout_to_key>(o.target);
+                               public_key found_output_pubkey;
+                               cryptonote::get_output_public_key(
+                                    o, found_output_pubkey);
 
                                ++idx;
 
-                               return tx_in_to_key.key == output_pubkey;
+                               return found_output_pubkey == output_pubkey;
                            });
 
     if (it != tx.vout.end())
@@ -247,21 +248,6 @@ MicroCore::get_blk_timestamp(uint64_t blk_height)
 
     return blk.timestamp;
 }
-
-
-/**
- * De-initialized Blockchain.
- *
- * since blockchain is opened as MDB_RDONLY
- * need to manually free memory taken on heap
- * by BlockchainLMDB
- */
-MicroCore::~MicroCore()
-{
-    //m_blockchain_storage.get_db().close();
-    delete &m_blockchain_storage.get_db();
-}
-
 
 bool
 init_blockchain(const string& path,

@@ -1,0 +1,450 @@
+From d7853cc48ca87e3a4a8e08bf96139b40e87a4cfc Mon Sep 17 00:00:00 2001
+From: wowario <wowario@protonmail.com>
+Date: Tue, 11 Dec 2018 18:43:06 +0300
+Subject: [PATCH] wowified
+
+---
+ CMakeLists.txt                         |  2 +-
+ cmake/FindMonero.cmake                 |  4 ++--
+ main.cpp                               | 10 ++++-----
+ src/CmdLineOptions.cpp                 |  6 +++---
+ src/CurrentBlockchainStatus.cpp        |  4 ++--
+ src/MempoolStatus.cpp                  |  4 ++--
+ src/page.h                             | 10 ++++-----
+ src/rpccalls.h                         |  2 +-
+ src/templates/checkrawoutputkeys.html  |  2 +-
+ src/templates/footer.html              |  2 +-
+ src/templates/header.html              |  4 ++--
+ src/templates/index2.html              |  2 +-
+ src/templates/js/config.js             | 30 ++++++++++++++++++++++++++
+ src/templates/my_outputs.html          |  6 +++---
+ src/templates/partials/tx_details.html | 16 +++++++-------
+ src/templates/rawtx.html               |  6 +++---
+ src/tools.h                            |  4 ++--
+ 17 files changed, 72 insertions(+), 42 deletions(-)
+ create mode 100755 src/templates/js/config.js
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 34ff718..6c7e633 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -14,7 +14,7 @@ endif()
+ 
+ 
+ if (NOT MONERO_DIR)
+-    set(MONERO_DIR ~/monero)
++    set(MONERO_DIR ~/wownero)
+ endif()
+ 
+ message(STATUS MONERO_DIR ": ${MONERO_DIR}")
+diff --git a/cmake/FindMonero.cmake b/cmake/FindMonero.cmake
+index f9b73ae..9b91ecf 100644
+--- a/cmake/FindMonero.cmake
++++ b/cmake/FindMonero.cmake
+@@ -45,7 +45,7 @@ foreach (l ${LIBS})
+ 	find_library(Xmr_${L}_LIBRARY
+ 		NAMES ${l}
+ 		PATHS ${CMAKE_LIBRARY_PATH}
+-		PATH_SUFFIXES "/src/${l}" "/src/" "/external/db_drivers/lib${l}" "/lib" "/src/crypto" "/src/crypto/wallet" "/contrib/epee/src" "/external/easylogging++/" "/external/${l}" "external/miniupnp/miniupnpc"
++		PATH_SUFFIXES "/src/${l}" "/src/" "/external/db_drivers/lib${l}" "/lib" "/src/crypto" "/src/crypto/wallet" "/contrib/epee/src" "/external/easylogging++/" "/external/${l}" "external/miniupnp/miniupnpc" "/external/RandomWOW"
+ 		NO_DEFAULT_PATH
+ 	)
+ 
+@@ -76,7 +76,7 @@ include_directories(
+                 ${MONERO_SOURCE_DIR}/src/crypto
+                 ${MONERO_SOURCE_DIR}/src/crypto/wallet
+ 		${MONERO_SOURCE_DIR}/external
+-		${MONERO_SOURCE_DIR}/external/randomx/src
++		${MONERO_SOURCE_DIR}/external/randomwow/src
+ 		${MONERO_SOURCE_DIR}/build
+ 		${MONERO_SOURCE_DIR}/external/easylogging++
+ 		${MONERO_SOURCE_DIR}/contrib/epee/include
+diff --git a/main.cpp b/main.cpp
+index 016363f..d317e4f 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -207,9 +207,9 @@ main(int ac, const char* av[])
+ 
+     string deamon_url {*deamon_url_opt};
+ 
+-    if (testnet && deamon_url == "http:://127.0.0.1:18081")
+-        deamon_url = "http:://127.0.0.1:28081";
+-    if (stagenet && deamon_url == "http:://127.0.0.1:18081")
++    if (testnet && deamon_url == "http:://127.0.0.1:34568")
++        deamon_url = "http:://127.0.0.1:11181";
++    if (stagenet && deamon_url == "http:://127.0.0.1:34568")
+         deamon_url = "http:://127.0.0.1:38081";
+ 
+     uint64_t mempool_info_timeout {5000};
+@@ -435,7 +435,7 @@ main(int ac, const char* av[])
+             || post_body.count("viewkey") == 0
+             || post_body.count("tx_hash") == 0)
+         {
+-            return string("xmr address, viewkey or tx hash not provided");
++            return string("wow address, viewkey or tx hash not provided");
+         }
+ 
+         string tx_hash     = remove_bad_chars(post_body["tx_hash"]);
+@@ -482,7 +482,7 @@ main(int ac, const char* av[])
+                 || post_body.count("txprvkey") == 0
+                 || post_body.count("txhash") == 0)
+             {
+-                return string("xmr address, tx private key or "
++                return string("wow address, tx private key or "
+                                       "tx hash not provided");
+             }
+ 
+diff --git a/src/CmdLineOptions.cpp b/src/CmdLineOptions.cpp
+index 4304fc1..46e1cde 100644
+--- a/src/CmdLineOptions.cpp
++++ b/src/CmdLineOptions.cpp
+@@ -18,7 +18,7 @@ namespace xmreg
+         p.add("txhash", -1);
+ 
+         options_description desc(
+-                "xmrblocks, Onion Monero Blockchain Explorer");
++                "xmrblocks, Wownero Blockchain Explorer");
+ 
+         desc.add_options()
+                 ("help,h", value<bool>()->default_value(false)->implicit_value(true),
+@@ -44,7 +44,7 @@ namespace xmreg
+                 ("enable-autorefresh-option", value<bool>()->default_value(false)->implicit_value(true),
+                  "enable users to have the index page on autorefresh")
+                 ("enable-emission-monitor", value<bool>()->default_value(false)->implicit_value(true),
+-                 "enable Monero total emission monitoring thread")
++                 "enable Wownero total emission monitoring thread")
+                 ("port,p", value<string>()->default_value("8081"),
+                  "default explorer port")
+                 ("bindaddr,x", value<string>()->default_value("0.0.0.0"),
+@@ -64,7 +64,7 @@ namespace xmreg
+                 ("concurrency,c", value<size_t>()->default_value(0),
+                  "number of threads handling http queries. Default is 0 which means it is based you on the cpu")
+                 ("bc-path,b", value<string>(),
+-                 "path to lmdb folder of the blockchain, e.g., ~/.bitmonero/lmdb")
++                 "path to lmdb folder of the blockchain, e.g., ~/.wownero/lmdb")
+                 ("ssl-crt-file", value<string>(),
+                  "path to crt file for ssl (https) functionality")
+                 ("ssl-key-file", value<string>(),
+diff --git a/src/CurrentBlockchainStatus.cpp b/src/CurrentBlockchainStatus.cpp
+index 040f01d..05c411a 100644
+--- a/src/CurrentBlockchainStatus.cpp
++++ b/src/CurrentBlockchainStatus.cpp
+@@ -297,13 +297,13 @@ CurrentBlockchainStatus::is_thread_running()
+    return is_running;
+ }
+ 
+-bf::path CurrentBlockchainStatus::blockchain_path {"/home/mwo/.bitmonero/lmdb"};
++bf::path CurrentBlockchainStatus::blockchain_path {"/home/mwo/.wownero/lmdb"};
+ 
+ cryptonote::network_type CurrentBlockchainStatus::nettype {cryptonote::network_type::MAINNET};
+ 
+ string CurrentBlockchainStatus::output_file {"emission_amount.txt"};
+ 
+-string CurrentBlockchainStatus::deamon_url {"http:://127.0.0.1:18081"};
++string CurrentBlockchainStatus::deamon_url {"http:://127.0.0.1:34568"};
+ 
+ uint64_t  CurrentBlockchainStatus::blockchain_chunk_size {10000};
+ 
+diff --git a/src/MempoolStatus.cpp b/src/MempoolStatus.cpp
+index b55b312..05c228f 100644
+--- a/src/MempoolStatus.cpp
++++ b/src/MempoolStatus.cpp
+@@ -325,8 +325,8 @@ MempoolStatus::is_thread_running()
+     return is_running;
+ }
+ 
+-bf::path MempoolStatus::blockchain_path {"/home/mwo/.bitmonero/lmdb"};
+-string MempoolStatus::deamon_url {"http:://127.0.0.1:18081"};
++bf::path MempoolStatus::blockchain_path {"/home/mwo/.wownero/lmdb"};
++string MempoolStatus::deamon_url {"http:://127.0.0.1:34568"};
+ cryptonote::network_type MempoolStatus::nettype {cryptonote::network_type::MAINNET};
+ atomic<bool>       MempoolStatus::is_running {false};
+ boost::thread      MempoolStatus::m_thread;
+diff --git a/src/page.h b/src/page.h
+index 77a047c..6113a3a 100644
+--- a/src/page.h
++++ b/src/page.h
+@@ -2103,7 +2103,7 @@ show_my_outputs(string tx_hash_str,
+             {"blk_height"           , tx_blk_height_str},
+             {"tx_size"              , fmt::format("{:0.4f}",
+                                                   static_cast<double>(txd.size) / 1024.0)},
+-            {"tx_fee"               , xmreg::xmr_amount_to_str(txd.fee, "{:0.12f}", true)},
++            {"tx_fee"               , xmreg::xmr_amount_to_str(txd.fee, "{:0.11f}", true)},
+             {"blk_timestamp"        , blk_timestamp},
+             {"delta_time"           , age.first},
+             {"outputs_no"           , static_cast<uint64_t>(txd.output_pub_keys.size())},
+@@ -2663,7 +2663,7 @@ show_my_outputs(string tx_hash_str,
+     context["show_inputs"]   = show_key_images;
+     context["inputs_no"]     = static_cast<uint64_t>(inputs.size());
+     context["sum_mixin_xmr"] = xmreg::xmr_amount_to_str(
+-            sum_mixin_xmr, "{:0.12f}", false);
++            sum_mixin_xmr, "{:0.11f}", false);
+ 
+ 
+     uint64_t possible_spending  {0};
+@@ -2696,7 +2696,7 @@ show_my_outputs(string tx_hash_str,
+     }
+ 
+     context["possible_spending"] = xmreg::xmr_amount_to_str(
+-            possible_spending, "{:0.12f}", false);
++            possible_spending, "{:0.11f}", false);
+ 
+     add_css_style(context);
+ 
+@@ -6060,9 +6060,9 @@ construct_tx_context(transaction tx, uint16_t with_ring_signatures = 0)
+             {"blk_height"            , tx_blk_height_str},
+             {"tx_blk_height"         , tx_blk_height},
+             {"tx_size"               , fmt::format("{:0.4f}", tx_size)},
+-            {"tx_fee"                , xmreg::xmr_amount_to_str(txd.fee, "{:0.12f}", false)},
++            {"tx_fee"                , xmreg::xmr_amount_to_str(txd.fee, "{:0.11f}", false)},
+             {"tx_fee_micro"          , xmreg::xmr_amount_to_str(txd.fee*1e6, "{:0.4f}", false)},
+-            {"payed_for_kB"          , fmt::format("{:0.12f}", payed_for_kB)},
++            {"payed_for_kB"          , fmt::format("{:0.11f}", payed_for_kB)},
+             {"tx_version"            , static_cast<uint64_t>(txd.version)},
+             {"blk_timestamp"         , blk_timestamp},
+             {"blk_timestamp_uint"    , blk.timestamp},
+diff --git a/src/rpccalls.h b/src/rpccalls.h
+index 17a2d2c..a693e75 100644
+--- a/src/rpccalls.h
++++ b/src/rpccalls.h
+@@ -85,7 +85,7 @@ public:
+ 
+     using login_opt = boost::optional<epee::net_utils::http::login>;
+ 
+-    rpccalls(string _deamon_url = "http:://127.0.0.1:18081",
++    rpccalls(string _deamon_url = "http:://127.0.0.1:34568",
+              login_opt _login = login_opt {},
+              uint64_t _timeout = 200000);
+ 
+diff --git a/src/templates/checkrawoutputkeys.html b/src/templates/checkrawoutputkeys.html
+index 572bbdc..c12d66d 100644
+--- a/src/templates/checkrawoutputkeys.html
++++ b/src/templates/checkrawoutputkeys.html
+@@ -15,7 +15,7 @@
+         <h4>Output keys for address: {{address}}</h4>
+         <h4>Viewkey: {{viewkey}}</h4>
+         {{#has_total_xmr}}
+-            <h4>Total xmr: {{total_xmr}}</h4>
++            <h4>Total wow: {{total_xmr}}</h4>
+         {{/has_total_xmr}}
+ 
+         <div class="center">
+diff --git a/src/templates/footer.html b/src/templates/footer.html
+index 4e0cbe6..682d09a 100644
+--- a/src/templates/footer.html
++++ b/src/templates/footer.html
+@@ -2,7 +2,7 @@
+     <h6 style="margin-top:10px">
+         <a href="https://github.com/moneroexamples/onion-monero-blockchain-explorer">source code</a>
+         | explorer version (api): {{git_branch_name}}-{{last_git_commit_date}}-{{last_git_commit_hash}} ({{api}})
+-        | monero version: {{monero_version_full}}
++        | wownero version: {{monero_version_full}}
+     </h6>
+ </div>
+ </body>
+diff --git a/src/templates/header.html b/src/templates/header.html
+index 55fe829..9eb518f 100644
+--- a/src/templates/header.html
++++ b/src/templates/header.html
+@@ -7,7 +7,7 @@
+     {{#refresh}}
+         <meta http-equiv="refresh" content="10">
+     {{/refresh}}
+-    <title>Onion Monero Blockchain Explorer</title>
++    <title>Wownero Blockchain Explorer</title>
+     <!--<link rel="stylesheet" type="text/css" href="/css/style.css">-->
+     <style type="text/css">
+         {{#css_styles}}{{/css_styles}}
+@@ -18,7 +18,7 @@
+ <div>
+ 
+     <div class="center">
+-        <h1 class="center"><a href="/">Onion Monero Blockchain Explorer</a></h1>
++        <h1 class="center"><a href="/">Onion Wownero Blockchain Explorer</a></h1>
+         <h4 style="font-size: 15px; margin: 0px">(no javascript - no cookies - no web analytics trackers - no images - open sourced)</h4>
+     </div>
+ 
+diff --git a/src/templates/index2.html b/src/templates/index2.html
+index f2c6a4c..842a941 100644
+--- a/src/templates/index2.html
++++ b/src/templates/index2.html
+@@ -55,7 +55,7 @@
+ 
+     {{#emission}}
+         <h3 style="font-size: 12px; margin-top: 2px">
+-            Monero emission (fees) is {{amount}} ({{fee_amount}}) as of {{blk_no}} block
++            Wownero emission is {{amount}} ({{fee_amount}} fees) as of {{blk_no}} block
+         </h3>
+     {{/emission}}
+ 
+diff --git a/src/templates/js/config.js b/src/templates/js/config.js
+new file mode 100755
+index 0000000..f109246
+--- /dev/null
++++ b/src/templates/js/config.js
+@@ -0,0 +1,30 @@
++var config = {
++    testnet: false, // this is adjusted page.h if needed. dont need to change manually
++    stagenet: false, // this is adjusted page.h if needed. dont need to change manually
++    coinUnitPlaces: 11,
++    txMinConfirms: 4,         // corresponds to CRYPTONOTE_DEFAULT_TX_SPENDABLE_AGE in Monero
++    txCoinbaseMinConfirms: 60, // corresponds to CRYPTONOTE_MINED_MONEY_UNLOCK_WINDOW in Monero
++    coinSymbol: 'WOW',
++    openAliasPrefix: "wow",
++    coinName: 'Wownero',
++    coinUriPrefix: 'wownero:',
++    addressPrefix: 4146,
++    integratedAddressPrefix: 6810,
++    subAddressPrefix: 12208,
++    addressPrefixTestnet: 53,
++    integratedAddressPrefixTestnet: 54,
++    subAddressPrefixTestnet: 63,
++    addressPrefixStagenet: 24,
++    integratedAddressPrefixStagenet: 25,
++    subAddressPrefixStagenet: 36,
++    feePerKB: new JSBigInt('2000000000'),//20^10 - for testnet its not used, as fee is dynamic.
++    dustThreshold: new JSBigInt('1000000000'),//10^10 used for choosing outputs/change - we decompose all the way down if the receiver wants now regardless of threshold
++    txChargeRatio: 0.5,
++    defaultMixin: 21, // minimum mixin for hardfork v9
++    txChargeAddress: '',
++    idleTimeout: 30,
++    idleWarningDuration: 20,
++    maxBlockNumber: 500000000,
++    avgBlockTime: 300,
++    debugMode: false
++};
+diff --git a/src/templates/my_outputs.html b/src/templates/my_outputs.html
+index ea46014..5d277bf 100644
+--- a/src/templates/my_outputs.html
++++ b/src/templates/my_outputs.html
+@@ -69,7 +69,7 @@
+         </table>
+ 
+         <h3>
+-            Sum XMR from matched outputs (i.e., incoming XMR):
++            Sum WOW from matched outputs (i.e., incoming WOW):
+             {{#found_our_outputs}}
+                 {{sum_xmr}}
+             {{/found_our_outputs}}
+@@ -142,7 +142,7 @@
+ 
+         </div>
+         <h3>
+-            Sum XMR from matched and marked by * ring member's outputs: {{sum_mixin_xmr}}
++            Sum WOW from matched and marked by * ring member's outputs: {{sum_mixin_xmr}}
+             <br/>
+             <span style="font-size: 16px"> Possible spending is:
+                 {{possible_spending}} (tx fee included)
+@@ -155,7 +155,7 @@
+                <br/>
+                <span style="font-size: 14px">
+                  Number of possible our mixins is {{no_all_possible_mixins}}
+-                      for {{all_possible_mixins_amount}} xmr
++                      for {{all_possible_mixins_amount}} wow
+                       (amount as uint64).
+                </span>
+         </h3>
+diff --git a/src/templates/partials/tx_details.html b/src/templates/partials/tx_details.html
+index ef217fc..abf30c1 100644
+--- a/src/templates/partials/tx_details.html
++++ b/src/templates/partials/tx_details.html
+@@ -55,7 +55,7 @@
+     </table>
+ 
+ 
+-  <h3>{{outputs_no}} output(s) for total of {{outputs_xmr_sum}} xmr</h3>
++  <h3>{{outputs_no}} output(s) for total of {{outputs_xmr_sum}} wow</h3>
+   <div class="center">
+       <table class="center">
+           <tr>
+@@ -81,7 +81,7 @@
+                 <input type="radio" id="tab-1" name="tab-group-1" checked>
+                 <label for="tab-1">Decode outputs</label>
+                 <div class="content">
+-                    <h4 style="margin: 0px">Check which outputs belong to given Monero address/subaddress and viewkey</h4>
++                    <h4 style="margin: 0px">Check which outputs belong to given Wownero address/subaddress and viewkey</h4>
+                     <h5 style="margin: 0px">
+                         For RingCT transactions, outputs' amounts are also decoded
+                         <br/>
+@@ -89,7 +89,7 @@
+                     </h5>
+                     <form action="/myoutputs" method="post" style="width:100%; margin-top:2px" class="style-1">
+                         <input type="hidden" name="tx_hash" value="{{tx_hash}}"><br/>
+-                        <input type="text" name="xmr_address" size="110" placeholder="Monero address/subaddress"><br/>
++                        <input type="text" name="xmr_address" size="110" placeholder="Wownero address/subaddress"><br/>
+                         <input type="text" name="viewkey" size="110" placeholder="Private viewkey" style="margin-top:5px"><br/>
+                         <input type="hidden" name="raw_tx_data" value="{{raw_tx_data}}">
+                         <!--above raw_tx_data field only used when checking raw tx data through tx pusher-->
+@@ -103,10 +103,10 @@
+                 <label for="tab-2">Prove sending</label>
+ 
+                 <div class="content">
+-                    <h4 style="margin: 0px">Prove to someone that you have sent them Monero in this transaction</h4>
++                    <h4 style="margin: 0px">Prove to someone that you have sent them Wownero in this transaction</h4>
+                     <h5 style="margin: 0px">
+                         Tx private key can be obtained using <i>get_tx_key</i>
+-                        command in  <i>monero-wallet-cli</i> command line tool
++                        command in  <i>wownero-wallet-cli</i> command line tool
+                         <br/>
+                         Note: address/subaddress and tx private key are sent to the server, as the calculations are done on the server side
+                     </h5>
+@@ -140,14 +140,14 @@
+     {{/enable_mixins_details}}
+ 
+     {{^inputs_xmr_sum_not_zero}}
+-        <h3>{{inputs_no}} input(s) for total of {{inputs_xmr_sum}} xmr</h3>
++        <h3>{{inputs_no}} input(s) for total of {{inputs_xmr_sum}} wow</h3>
+     {{/inputs_xmr_sum_not_zero}}
+     {{#inputs_xmr_sum_not_zero}}
+         {{^have_any_unknown_amount}}
+-            <h3>{{inputs_no}} inputs(s) for total of {{inputs_xmr_sum}} xmr</h3>
++            <h3>{{inputs_no}} inputs(s) for total of {{inputs_xmr_sum}} wow</h3>
+         {{/have_any_unknown_amount}}
+         {{#have_any_unknown_amount}}
+-            <h3>{{inputs_no}} inputs(s) for total of at least {{inputs_xmr_sum}} xmr</h3>
++            <h3>{{inputs_no}} inputs(s) for total of at least {{inputs_xmr_sum}} wow</h3>
+         {{/have_any_unknown_amount}}
+     {{/inputs_xmr_sum_not_zero}}
+ 
+diff --git a/src/templates/rawtx.html b/src/templates/rawtx.html
+index 6419c9f..058b034 100644
+--- a/src/templates/rawtx.html
++++ b/src/templates/rawtx.html
+@@ -9,12 +9,12 @@
+     <div class="center">
+         <form action="/checkandpush" method="post" style="width:100%; margin-top:15px" class="style-1">
+             Paste here either a hex string of raw transaction<br/>
+-            (the <i>tx_blob</i> response in the wallet RPC, or the <i>raw_monero_tx</i>
++            (the <i>tx_blob</i> response in the wallet RPC, or the <i>raw_wownero_tx</i>
+             file saved by the wallet CLI with <i>--do-not-relay</i> option specified),<br/>
+             or base64 encoded, unsigned or signed transaction data<br/>
+             <br/>
+-            (In Linux, can get the raw tx data: <i>cat raw_monero_tx | xclip -selection clipboard</i>)<br/>
+-            (In Windows, can get the raw tx data: <i>certutil.exe -encode -f raw_monero_tx encoded.txt & type "encoded.txt" | clip</i>)<br/>
++            (In Linux, can get the raw tx data: <i>cat raw_wownero_tx | xclip -selection clipboard</i>)<br/>
++            (In Windows, can get the raw tx data: <i>certutil.exe -encode -f raw_wownero_tx encoded.txt & type "encoded.txt" | clip</i>)<br/>
+ 
+             <textarea name="rawtxdata" rows="20" cols="80"></textarea>
+             <br/>
+diff --git a/src/tools.h b/src/tools.h
+index d511e1b..725c9bb 100644
+--- a/src/tools.h
++++ b/src/tools.h
+@@ -8,7 +8,7 @@
+ #define PATH_SEPARARTOR '/'
+ 
+ #define XMR_AMOUNT(value) \
+-    static_cast<double>(value) / 1e12
++    static_cast<double>(value) / 1e11
+ 
+ #define REMOVE_HASH_BRAKETS(a_hash) \
+     a_hash.substr(1, a_hash.size()-2)
+@@ -224,7 +224,7 @@ get_payment_id(const transaction& tx,
+ inline double
+ get_xmr(uint64_t core_amount)
+ {
+-    return  static_cast<double>(core_amount) / 1e12;
++    return  static_cast<double>(core_amount) / 1e11;
+ }
+ 
+ array<size_t, 5>

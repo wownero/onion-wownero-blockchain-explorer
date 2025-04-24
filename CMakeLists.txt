@@ -6,7 +6,7 @@ set(PROJECT_NAME
 
 project(${PROJECT_NAME})
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 if (WIN32)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wa,-mbig-obj -O3")
@@ -14,7 +14,7 @@ endif()
 
 
 if (NOT MONERO_DIR)
-    set(MONERO_DIR ~/wownero)
+    set(MONERO_DIR ~/src/wownero)
 endif()
 
 message(STATUS MONERO_DIR ": ${MONERO_DIR}")
@@ -49,7 +49,6 @@ list(APPEND CMAKE_MODULE_PATH "${MY_CMAKE_DIR}")
 
 set(CMAKE_LIBRARY_PATH ${CMAKE_LIBRARY_PATH} "${MONERO_BUILD_DIR}"
         CACHE PATH "Add Monero directory for library searching")
-
 include(MyUtils)
 
 find_package(Monero)
@@ -139,12 +138,13 @@ set(LIBRARIES
         myext
         mstch
         wallet
+        cryptonote_core
+        cryptonote_basic
+        cryptonote_protocol
+        cryptonote_format_utils_basic
         blockchain_db
         device
-        ${WALLET_CRYPTO}
-        cryptonote_core
-        cryptonote_protocol
-        cryptonote_basic
+        ${WALLET_CRYPTO} 
         multisig
         daemonizer
         blocks
@@ -165,7 +165,6 @@ set(LIBRARIES
         ${Boost_LIBRARIES}
         pthread
         unbound
-        curl
         crypto
         ssl)
 
