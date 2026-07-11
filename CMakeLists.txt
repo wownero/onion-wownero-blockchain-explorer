@@ -155,8 +155,7 @@ set(LIBRARIES
         mnemonics
         easylogging
         checkpoints
-        cncrypto        
-        miniupnpc
+        cncrypto
         version
         epee
         hardforks
