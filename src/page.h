@@ -6584,7 +6584,7 @@ get_tx_details(const transaction& tx,
     }
     else
     {
-        txd.hash = get_pruned_transaction_hash(tx, tx.prunable_hash);
+        get_pruned_transaction_hash(tx, tx.prunable_hash, txd.hash);
     }
 
     // get tx public key from extra
